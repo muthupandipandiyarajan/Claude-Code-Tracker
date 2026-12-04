@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Usage Admin</title>
+<style>
+/* ===== Admin console theme: clean, high-contrast, light + dark ===== */
+:root {
+  color-scheme: light;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Mono", "JetBrains Mono", Consolas, ui-monospace, Menlo, monospace;
+  --bg: #f4f6fa; --surface-1: #ffffff; --surface-2: #f1f4f9; --surface-3: #e9eef6;
+  --text-primary: #0f172a; --text-secondary: #475569; --text-muted: #64748b;
+  --grid: #e6ebf2; --border: #dfe5ee; --accent: #2563eb; --accent-hover: #1d4ed8; --accent-ink: #ffffff; --accent-soft: #eaf1ff;
+  --s1:#2563eb; --s2:#ea6c1e; --s3:#0f9f6e; --s4:#c99a06; --s5:#db2777; --s6:#7c3aed; --s7:#0891b2; --s8:#dc2626;
+  --other: #94a3b8;
+  --good: #047857; --good-bg: #e7f8f0; --warn: #a15c07; --warn-bg: #fff7e6; --warn-border: #f5d99a;
+  --bad: #b91c1c; --bad-bg: #fdeeee; --idle: #52607a; --idle-bg: #eef1f6;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0b1120; --surface-1: #111a2c; --surface-2: #162238; --surface-3: #1c2a44;
+    --text-primary: #e6ecf5; --text-secondary: #aab6ca; --text-muted: #8391a8;
+    --grid: #1e2b44; --border: #243352; --accent: #5b9cff; --accent-hover: #7cb0ff; --accent-ink: #08101f; --accent-soft: rgba(91, 156, 255, 0.14);
+    --s1:#5b9cff; --s2:#fb923c; --s3:#34d399; --s4:#facc15; --s5:#f472b6; --s6:#a78bfa; --s7:#22d3ee; --s8:#f87171;
+    --other: #5b6b86;
+    --good: #4ade80; --good-bg: rgba(74, 222, 128, 0.12); --warn: #fbbf24; --warn-bg: rgba(251, 191, 36, 0.10); --warn-border: rgba(251, 191, 36, 0.35);
+    --bad: #f87171; --bad-bg: rgba(248, 113, 113, 0.12); --idle: #9aa7bd; --idle-bg: rgba(154, 167, 189, 0.12);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120; --surface-1: #111a2c; --surface-2: #162238; --surface-3: #1c2a44;
+  --text-primary: #e6ecf5; --text-secondary: #aab6ca; --text-muted: #8391a8;
+  --grid: #1e2b44; --border: #243352; --accent: #5b9cff; --accent-hover: #7cb0ff; --accent-ink: #08101f; --accent-soft: rgba(91, 156, 255, 0.14);
+  --s1:#5b9cff; --s2:#fb923c; --s3:#34d399; --s4:#facc15; --s5:#f472b6; --s6:#a78bfa; --s7:#22d3ee; --s8:#f87171;
+  --other: #5b6b86;
+  --good: #4ade80; --good-bg: rgba(74, 222, 128, 0.12); --warn: #fbbf24; --warn-bg: rgba(251, 191, 36, 0.10); --warn-border: rgba(251, 191, 36, 0.35);
+  --bad: #f87171; --bad-bg: rgba(248, 113, 113, 0.12); --idle: #9aa7bd; --idle-bg: rgba(154, 167, 189, 0.12);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 20px 48px; }
+
+/* ---------- header ---------- */
+header.top {
+  position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
+  margin: 0 -20px 22px; padding: 14px 20px; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #7c3aed)); color: #fff; box-shadow: var(--shadow-sm); }
+.logo svg { width: 20px; height: 20px; }
+h1 { font-size: 18px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+h2 { font-size: 15.5px; margin: 0 0 2px; font-weight: 640; letter-spacing: -0.005em; }
+.sub { color: var(--text-secondary); font-size: 12.5px; margin-top: 1px; }
+.hint { color: var(--text-muted); font-size: 13px; margin: 0 0 14px; }
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- buttons ---------- */
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; }
+.seg button { border: 0; background: transparent; color: var(--text-secondary); padding: 5px 11px; border-radius: 7px; font: inherit; font-size: 13px; font-weight: 520; cursor: pointer; }
+.seg button:hover { color: var(--text-primary); }
+.seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  border-radius: 9px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 540; cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s; }
+.btn:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--text-muted) 40%, var(--border)); }
+.btn:focus-visible, .seg button:focus-visible, tr.click:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.danger { color: var(--bad); }
+.btn.danger:hover { background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 40%, var(--border)); }
+.btn.sm { padding: 4px 10px; font-size: 12px; border-radius: 7px; }
+.btn.icon { padding: 7px 10px; }
+
+/* ---------- cards & KPIs ---------- */
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; box-shadow: var(--shadow-sm); }
+.cardhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi { position: relative; overflow: hidden; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px 15px; box-shadow: var(--shadow-sm); }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tone, var(--accent)); }
+.kpi.good { --tone: var(--good); } .kpi.warn { --tone: var(--warn); } .kpi.idle { --tone: var(--other); }
+.kpi .label { color: var(--text-secondary); font-size: 12.5px; font-weight: 560; }
+.kpi .value { font-size: 28px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.kpi.good .value { color: var(--good); }
+.kpi.warn .value { color: var(--warn); }
+.kpi .note { color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
+
+/* ---------- tables ---------- */
+.tablewrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 11px 11px; border-bottom: 1px solid var(--grid); white-space: nowrap; vertical-align: middle; }
+th { color: var(--text-muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+th:first-child { border-top-left-radius: 8px; } th:last-child { border-top-right-radius: 8px; }
+tbody tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--surface-2); }
+.mcell { display: flex; align-items: center; gap: 11px; }
+.avatar { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; font-weight: 700; font-size: 12.5px;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+.mname { font-weight: 620; }
+.msub { color: var(--text-muted); font-size: 12px; margin-top: 1px; }
+.acct { max-width: 210px; }
+.ell { overflow: hidden; text-overflow: ellipsis; }
+.chip { display: inline-block; padding: 0 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent); margin-right: 4px; }
+
+/* ---------- status ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.b-online { color: var(--good); background: var(--good-bg); }
+.b-online::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+.b-offline { color: var(--idle); background: var(--idle-bg); }
+.b-waiting { color: var(--warn); background: var(--warn-bg); }
+.b-revoked { color: var(--bad); background: var(--bad-bg); }
+.b-uninstalled { color: var(--idle); background: transparent; border: 1px dashed color-mix(in srgb, var(--idle) 60%, transparent); }
+.flag { color: var(--bad); font-size: 12px; font-weight: 600; margin-top: 2px; }
+details.uninst { margin-bottom: 18px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; background: var(--surface-2); }
+details.uninst summary { cursor: pointer; font-size: 13px; font-weight: 560; color: var(--text-secondary); }
+details.uninst[open] summary { margin-bottom: 10px; }
+
+/* ---------- share bar ---------- */
+.sharecell { display: flex; align-items: center; gap: 10px; min-width: 120px; }
+.sharecell .track { flex: 1; height: 8px; background: var(--surface-3); border-radius: 999px; position: relative; overflow: hidden; }
+.sharecell .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+.sharecell .v { width: 46px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; flex: none; }
+
+/* ---------- charts ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart text { fill: var(--text-muted); font-size: 11px; font-family: var(--font); }
+.tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; font-size: 12.5px; box-shadow: var(--shadow); display: none; z-index: 100; min-width: 190px; }
+.tip .t { font-weight: 650; margin-bottom: 6px; }
+.tip .r { display: flex; justify-content: space-between; gap: 16px; font-variant-numeric: tabular-nums; padding: 1px 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.grid2 > * { min-width: 0; }
+.grid2 > .card { margin-bottom: 0; }
+
+/* ---------- alerts ---------- */
+.warnbox, .callout { position: relative; background: var(--warn-bg); color: var(--text-primary); border: 1px solid var(--warn-border); border-radius: 10px;
+  padding: 11px 14px 11px 42px; font-size: 13.5px; margin-bottom: 12px; }
+.warnbox::before, .callout::before { content: "!"; position: absolute; left: 13px; top: 11px; width: 19px; height: 19px; border-radius: 50%;
+  background: var(--warn); color: var(--bg); font-weight: 800; font-size: 12px; display: grid; place-items: center; line-height: 1; }
+.warnbox b, .callout b { color: var(--warn); }
+.callout .ct { font-weight: 650; margin-bottom: 2px; }
+.callout details { margin-top: 8px; }
+.callout summary { cursor: pointer; color: var(--accent); font-weight: 560; font-size: 13px; }
+.callout details[open] summary { margin-bottom: 8px; }
+.callout .lbl { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+.empty { color: var(--text-muted); padding: 24px 0; text-align: center; }
+.foot { color: var(--text-muted); font-size: 12.5px; margin-top: 10px; }
+
+/* ---------- login / setup ---------- */
+.auth { min-height: 100vh; display: grid; place-items: center; padding: 16px;
+  background: radial-gradient(1200px 600px at 50% -10%, var(--accent-soft), transparent 70%), var(--bg); }
+.auth .card { width: 100%; max-width: 400px; padding: 30px 30px 26px; box-shadow: var(--shadow); }
+.auth .logo { width: 44px; height: 44px; margin-bottom: 16px; }
+.auth h1 { font-size: 20px; }
+.auth .btn.primary { justify-content: center; padding: 10px 13px; font-size: 14px; }
+label { display: block; font-size: 13px; font-weight: 560; color: var(--text-secondary); margin: 14px 0 5px; }
+input, textarea { width: 100%; font: inherit; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); transition: border-color .12s, box-shadow .12s; }
+input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.err { color: var(--bad); font-size: 13px; min-height: 18px; margin-top: 10px; }
+select { width: 100%; font: inherit; padding: 8px 32px 8px 11px; border-radius: 9px; border: 1px solid var(--border); color: var(--text-primary); cursor: pointer;
+  appearance: none; background: var(--surface-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center; }
+select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* ---------- teams ---------- */
+.teamgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 4px; }
+.team { text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--surface-1); border: 1px solid var(--border); border-radius: 11px;
+  padding: 13px 15px; transition: border-color .12s, box-shadow .12s, background .12s; }
+.team:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.team[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.team .tn { font-weight: 650; display: flex; align-items: center; gap: 7px; }
+.team .tn .ico { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 11.5px; font-weight: 700;
+  background: var(--surface-3); color: var(--text-secondary); flex: none; }
+.team[aria-pressed="true"] .tn .ico { background: var(--accent); color: var(--accent-ink); }
+.team .td { color: var(--text-muted); font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team .tm { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; gap: 8px; }
+.team .tt { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.team .ts { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.team .tb { height: 5px; border-radius: 999px; background: var(--surface-3); margin-top: 8px; overflow: hidden; }
+.team .tb i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.team .on { color: var(--good); font-weight: 600; }
+.gtag { display: inline-block; padding: 0 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: var(--surface-3); color: var(--text-secondary); }
+.inline-field { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.inline-field label { margin: 0; font-size: 12.5px; }
+.inline-field select { width: auto; min-width: 190px; padding-top: 5px; padding-bottom: 5px; font-size: 13px; }
+.saved { color: var(--good); font-size: 12.5px; font-weight: 600; }
+.frow { display: flex; gap: 8px; flex-wrap: wrap; }
+.frow input { flex: 1 1 170px; width: auto; }
+.grow-list { display: grid; gap: 10px; }
+.grow { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(150px, 1.4fr) auto auto auto; gap: 8px; align-items: center;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.grow .cnt { color: var(--text-muted); font-size: 12.5px; white-space: nowrap; }
+@media (max-width: 620px) { .grow { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- dialogs ---------- */
+dialog { border: 1px solid var(--border); border-radius: 16px; background: var(--surface-1); color: var(--text-primary); padding: 0; box-shadow: var(--shadow);
+  width: min(1000px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+dialog.small { width: min(580px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgba(8, 14, 28, 0.55); backdrop-filter: blur(2px); }
+.dlg-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; background: var(--surface-1); z-index: 1; }
+.dlg-h h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.dlg-b { padding: 18px 22px 22px; }
+.dlg-b h2 { margin-top: 4px; }
+.dlg-f { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.code { position: relative; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; padding-right: 76px;
+  font: 12.5px/1.55 var(--mono); word-break: break-all; margin: 4px 0 10px; color: var(--text-primary); }
+.code .btn { position: absolute; right: 7px; top: 7px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 18px; margin-bottom: 18px; padding: 14px 16px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; }
+.facts div { font-size: 13.5px; font-weight: 520; }
+.facts span { display: block; color: var(--text-muted); font-size: 12px; font-weight: 500; margin-bottom: 1px; }
+.menu { position: relative; }
+@media (max-width: 760px) {
+  .grid2 { grid-template-columns: 1fr; }
+  header.top { position: static; }
+  .kpi .value { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ first-time setup ============ -->
+<section class="auth" id="v-setup" hidden>
+  <form class="card" id="f-setup">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg></span>
+    <h1>Create the admin login</h1>
+    <p class="sub">First-time setup. The setup key is printed in the server console window.</p>
+    <label for="s-key">Setup key</label><input id="s-key" autocomplete="off" required>
+    <label for="s-user">Admin username</label><input id="s-user" value="admin" required>
+    <label for="s-pw">Password (min 8 characters)</label><input id="s-pw" type="password" minlength="8" required>
+    <div class="err" id="s-err"></div>
+    <button class="btn primary" style="width:100%;margin-top:8px">Create admin</button>
+  </form>
+</section>
+
+<!-- ============ login ============ -->
+<section class="auth" id="v-login" hidden>
+  <form class="card" id="f-login">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg></span>
+    <h1>Claude usage admin</h1>
+    <p class="sub">Sign in to see the machines and their token usage.</p>
+    <label for="l-user">Username</label><input id="l-user" autocomplete="username" required>
+    <label for="l-pw">Password</label><input id="l-pw" type="password" autocomplete="current-password" required>
+    <div class="err" id="l-err"></div>
+    <button class="btn primary" style="width:100%;margin-top:8px">Sign in</button>
+  </form>
+</section>
+
+<!-- ============ main ============ -->
+<div class="wrap" id="v-main" hidden>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg></span>
+      <div>
+        <h1>Claude Code usage</h1>
+        <div class="sub" id="sub">Loading…</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="range" role="group" aria-label="Time range">
+        <button data-h="5">Last 5h</button><button data-h="24">24h</button><button data-h="168">7 days</button><button data-h="720">30 days</button><button data-h="0">All time</button>
+      </div>
+      <button class="btn icon" id="b-theme" title="Light / dark theme" aria-label="Switch light or dark theme">◐</button>
+      <button class="btn" id="b-pw">Password</button>
+      <button class="btn" id="b-logout">Sign out</button>
+    </div>
+  </header>
+
+  <div id="warn"></div>
+  <div class="callout" id="upd-box" hidden>
+    <div class="ct">Agent update needed</div>
+    <div><b id="upd-names"></b> run an older agent that doesn't report which Claude account is signed in. Run the update once on each of these computers; newer agents update themselves.</div>
+    <details>
+      <summary>Show update commands</summary>
+      <div class="lbl">Windows PowerShell</div>
+      <div class="code"><span id="upd-win"></span><button class="btn sm" data-copy="upd-win">Copy</button></div>
+      <div class="lbl">Mac / Linux terminal</div>
+      <div class="code"><span id="upd-unix"></span><button class="btn sm" data-copy="upd-unix">Copy</button></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="cardhead">
+      <div>
+        <h2>Teams</h2>
+        <p class="hint">Machines grouped by team. Pick a team to filter the whole dashboard to its members.</p>
+      </div>
+      <button class="btn" id="b-groups">Manage groups</button>
+    </div>
+    <div class="teamgrid" id="teams" role="group" aria-label="Filter by team"></div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <div class="cardhead">
+      <div>
+        <h2 id="mt-title">Machines with access</h2>
+        <p class="hint">Every machine you gave an install code to. Click a row for its full usage.</p>
+      </div>
+      <button class="btn primary" id="b-add">+ Add machine</button>
+    </div>
+    <div class="tablewrap"><table id="t-machines"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Tokens per day by machine</h2>
+    <p class="hint">All tokens (input, output, cache write and cache read) per day, stacked by machine. Hover for the breakdown.</p>
+    <div class="legend" id="lg-daily"></div>
+    <div class="chart" id="c-daily"></div>
+  </div>
+
+  <div class="card">
+    <h2>By model</h2>
+    <p class="hint" id="models-hint">Which Claude models the tokens went to, across all machines.</p>
+    <div class="tablewrap"><table id="t-models"></table></div>
+  </div>
+  <div class="foot">"Share" is each machine's percentage of the account's usage in the range, weighted by model price (an Opus token counts for more than a Haiku token). It is a relative share, not a percentage of the plan's limit.</div>
+</div>
+
+<!-- add machine -->
+<dialog class="small" id="d-add">
+  <div class="dlg-h"><h2>Add a machine</h2><button class="btn sm" data-close>✕</button></div>
+  <div class="dlg-b">
+    <form id="f-add">
+      <label for="a-name">Machine name</label><input id="a-name" placeholder="e.g. Ravi's laptop" required maxlength="80">
+      <label for="a-who">Given to (person)</label><input id="a-who" placeholder="e.g. Ravi" maxlength="80">
+      <label for="a-group">Group</label><select id="a-group"></select>
+      <div class="hint" style="margin:4px 0 0">Create groups with <b>Manage groups</b> on the dashboard.</div>
+      <label for="a-notes">Notes (optional)</label><input id="a-notes" maxlength="300">
+      <div class="err" id="a-err"></div>
+      <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Create install code</button></div>
+    </form>
+  </div>
+</dialog>
+
+<!-- manage groups -->
+<dialog class="small" id="d-groups">
+  <div class="dlg-h"><h2>Manage groups</h2><button class="btn sm" data-close>✕</button></div>
+  <div class="dlg-b">
+    <form id="f-gadd">
+      <label for="g-name">New group</label>
+      <div class="frow">
+        <input id="g-name" placeholder="Group name, e.g. Backend team" maxlength="60" required>
+        <input id="g-desc" placeholder="Description (optional)" maxlength="200">
+        <button class="btn primary">Add group</button>
+      </div>
+      <div class="err" id="g-err"></div>
+    </form>
+    <h2 style="margin-top:6px">Existing groups</h2>
+    <p class="hint">Rename a group or change its description, then press Save. Deleting a group keeps its machines; they become ungrouped.</p>
+    <div id="g-list"></div>
+  </div>
+</dialog>
+
+<!-- install code -->
+<dialog class="small" id="d-code">
+  <div class="dlg-h"><h2 id="code-title">Install code</h2><button class="btn sm" data-close>✕</button></div>
+  <div class="dlg-b">
+    <div class="warnbox">This code is shown only once. If you lose it, use “New code” on the machine, which also disables the old one.</div>
+    <p class="hint" style="margin-bottom:4px">On the machine, first sign in to Claude Code with your account. Then run this command in <b>PowerShell</b>:</p>
+    <div class="code"><span id="code-win"></span><button class="btn sm" data-copy="code-win">Copy</button></div>
+    <p class="hint" style="margin-bottom:4px">Mac / Linux terminal:</p>
+    <div class="code"><span id="code-unix"></span><button class="btn sm" data-copy="code-unix">Copy</button></div>
+    <p class="hint">The machine needs Python 3.8+ and must be able to reach <b id="code-server"></b>. After that it reports every 10 minutes, and its status here changes to <span class="badge b-online">Online</span>.</p>
+    <div class="dlg-f"><button class="btn primary" data-close>Done</button></div>
+  </div>
+</dialog>
+
+<!-- machine detail -->
+<dialog id="d-detail">
+  <div class="dlg-h">
+    <div>
+      <h2 id="dt-title"></h2><div class="sub" id="dt-sub"></div>
+      <div class="inline-field"><label for="dt-group">Group</label><select id="dt-group"></select><span class="saved" id="dt-group-ok" hidden>Saved</span></div>
+    </div>
+    <div class="controls">
+      <button class="btn sm" id="dt-regen">New code</button>
+      <button class="btn sm danger" id="dt-revoke">Revoke</button>
+      <button class="btn sm danger" id="dt-delete">Delete</button>
+      <button class="btn sm" data-close>✕</button>
+    </div>
+  </div>
+  <div class="dlg-b">
+    <div class="facts" id="dt-facts"></div>
+    <div id="dt-hosts"></div>
+    <details class="uninst" id="dt-uninst">
+      <summary>Remove the agent from this computer</summary>
+      <p class="hint" style="margin-bottom:4px">Run this on that computer. The status here changes to <span class="badge b-uninstalled">Uninstalled</span> right away. Windows PowerShell:</p>
+      <div class="code"><span id="un-win"></span><button class="btn sm" data-copy="un-win">Copy</button></div>
+      <p class="hint" style="margin-bottom:4px">Mac / Linux terminal:</p>
+      <div class="code"><span id="un-unix"></span><button class="btn sm" data-copy="un-unix">Copy</button></div>
+    </details>
+    <div class="kpis" id="dt-kpis"></div>
+    <h2>Claude accounts used on this machine</h2>
+    <p class="hint">Reported by the agent at every sync. Tokens are for the selected range.</p>
+    <div class="tablewrap" style="margin-bottom:16px"><table id="dt-accounts"></table></div>
+    <h2>Tokens per day</h2>
+    <p class="hint">Hover a bar for input / output / cache breakdown.</p>
+    <div class="chart" id="dt-chart" style="margin-bottom:16px"></div>
+    <div class="grid2">
+      <div><h2>Models</h2><div class="tablewrap"><table id="dt-models"></table></div></div>
+      <div><h2>Projects</h2><div class="tablewrap"><table id="dt-projects"></table></div></div>
+    </div>
+    <h2 style="margin-top:18px">Recent sessions</h2>
+    <div class="tablewrap"><table id="dt-sessions"></table></div>
+  </div>
+</dialog>
+
+<!-- change password -->
+<dialog class="small" id="d-pw">
+  <div class="dlg-h"><h2>Change admin password</h2><button class="btn sm" data-close>✕</button></div>
+  <div class="dlg-b">
+    <form id="f-pw">
+      <label for="p-old">Current password</label><input id="p-old" type="password" required>
+      <label for="p-new">New password (min 8)</label><input id="p-new" type="password" minlength="8" required>
+      <div class="err" id="p-err"></div>
+      <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div>
+    </form>
+  </div>
+</dialog>
+
+<div class="tip" id="tip"></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var SLOTS = 8, hours = 168, data = null, current = null;
+  var group = "";   // "" = all teams, "0" = ungrouped, "N" = group id N
+  try { var h = localStorage.getItem("cut-hours"); if (h !== null) hours = parseInt(h, 10) || 0; } catch (e) {}
+  try { group = localStorage.getItem("cut-group") || ""; } catch (e) {}
+  function setGroup(g) { group = g; try { localStorage.setItem("cut-group", g); } catch (e) {} }
+  try { var th = localStorage.getItem("cut-theme"); if (th) document.documentElement.setAttribute("data-theme", th); } catch (e) {}
+
+  // ---------- utils
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fmtTok(n) { n = n || 0; if (n >= 1e9) return (n / 1e9).toFixed(2) + "B"; if (n >= 1e6) return (n / 1e6).toFixed(1) + "M"; if (n >= 1e3) return (n / 1e3).toFixed(1) + "K"; return String(n); }
+  function fmtPct(n) { return n >= 10 ? n.toFixed(0) + "%" : n.toFixed(1) + "%"; }
+  function fmtNum(n) { return (n || 0).toLocaleString(); }
+  function fmtTime(ts) { return ts ? new Date(ts).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; }
+  function ago(ts) {
+    if (!ts) return "—";
+    var s = (Date.now() - Date.parse(ts)) / 1000;
+    if (s < 90) return "just now"; if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago"; return Math.round(s / 86400) + " d ago";
+  }
+  var STATUS = { online: "Online", offline: "Offline", waiting: "Waiting for install", revoked: "Revoked", uninstalled: "Uninstalled" };
+  function badge(s) { return '<span class="badge b-' + s + '">' + STATUS[s] + '</span>'; }
+
+  function api(method, path, body) {
+    return fetch(path, {
+      method: method, credentials: "same-origin", cache: "no-store",
+      headers: { "Content-Type": "application/json", "X-CUT": "1" },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 401 && path !== "/api/login") { show("login"); throw new Error(j.error || "login required"); }
+        if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+        return j;
+      });
+    });
+  }
+
+  function show(view) {
+    ["setup", "login", "main"].forEach(function (v) { $("v-" + v).hidden = v !== view; });
+    if (view === "login") setTimeout(function () { $("l-user").focus(); }, 0);
+  }
+
+  // colour follows the machine (by id order across ALL machines), never its rank or the team filter
+  function colorIndex(m) { return m && m.color_index != null ? m.color_index : data.machines.indexOf(m); }
+  function colorOf(id) {
+    if (!data) return "var(--other)";
+    var i = colorIndex(data.machines.find(function (m) { return m.id === id; }));
+    return i >= 0 && i < SLOTS ? "var(--s" + (i + 1) + ")" : "var(--other)";
+  }
+  function groupName() {
+    var g = data && data.groups && data.groups.find(function (x) { return String(x.id) === group; });
+    return g ? g.name : "";
+  }
+  function machine(id) { return data.machines.find(function (m) { return m.id === id; }); }
+
+  var tip = $("tip");
+  function showTip(html, ev) {
+    tip.innerHTML = html; tip.style.display = "block";
+    var w = tip.offsetWidth, hh = tip.offsetHeight, x = ev.clientX + 14, y = ev.clientY + 14;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - 14;
+    if (y + hh > innerHeight - 8) y = ev.clientY - hh - 14;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  function hideTip() { tip.style.display = "none"; }
+
+  // ---------- chart: stacked (or single) daily bars
+  function dayRange(days) {
+    if (!days.length) return [];
+    var out = [], d = new Date(days[0] + "T00:00:00"), end = new Date(days[days.length - 1] + "T00:00:00");
+    while (d <= end && out.length < 400) {
+      out.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+  function niceMax(v) { if (v <= 0) return 1; var e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; }
+  function topRounded(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h);
+    return "M" + x + "," + (y + h) + "V" + (y + r) + "Q" + x + "," + y + " " + (x + r) + "," + y + "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) + "V" + (y + h) + "Z";
+  }
+  // stacks: [{day, parts:[{key,value,color}], total}], tipFn(stack) -> html
+  function barChart(el, stacks, tipFn, label) {
+    if (!stacks.length) { el.innerHTML = '<div class="empty">No usage in this range.</div>'; return; }
+    var ymax = niceMax(Math.max.apply(null, stacks.map(function (s) { return s.total; })));
+    var W = Math.max(el.clientWidth, 300), H = 240, ml = 52, mr = 8, mt = 8, mb = 26, pw = W - ml - mr, ph = H - mt - mb;
+    var step = pw / stacks.length, bw = Math.max(2, Math.min(44, step * 0.7));
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '">';
+    for (var g = 0; g <= 4; g++) {
+      var gy = mt + ph - ph * g / 4;
+      svg += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + gy + '" y2="' + gy + '" stroke="var(--grid)"/>';
+      svg += '<text x="' + (ml - 8) + '" y="' + (gy + 4) + '" text-anchor="end">' + fmtTok(ymax * g / 4) + '</text>';
+    }
+    var every = Math.ceil(stacks.length / Math.max(1, Math.floor(pw / 64)));
+    stacks.forEach(function (s, i) {
+      var x = ml + step * i + (step - bw) / 2, y = mt + ph;
+      var parts = s.parts.filter(function (p) { return p.value > 0; });
+      parts.forEach(function (p, j) {
+        var hgt = p.value / ymax * ph, gap = j > 0 ? 2 : 0, hh = Math.max(0, hgt - gap);
+        y -= hgt;
+        svg += j === parts.length - 1
+          ? '<path d="' + topRounded(x, y, bw, hh, 4) + '" fill="' + p.color + '"/>'
+          : '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + hh + '" fill="' + p.color + '"/>';
+      });
+      svg += '<rect class="hit" data-i="' + i + '" x="' + (ml + step * i) + '" y="' + mt + '" width="' + step + '" height="' + ph + '" fill="transparent"/>';
+      if (i % every === 0) svg += '<text x="' + (ml + step * i + step / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + new Date(s.day + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) + '</text>';
+    });
+    svg += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + (mt + ph) + '" y2="' + (mt + ph) + '" stroke="var(--text-muted)"/></svg>';
+    el.innerHTML = svg;
+    Array.prototype.forEach.call(el.querySelectorAll(".hit"), function (r) {
+      var s = stacks[+r.getAttribute("data-i")];
+      r.addEventListener("mousemove", function (ev) { showTip(tipFn(s), ev); });
+      r.addEventListener("mouseleave", hideTip);
+    });
+  }
+  function dayTitle(day) { return new Date(day + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); }
+
+  // ---------- overview
+  function load() {
+    return api("GET", "/api/overview?hours=" + hours + (group !== "" ? "&group=" + encodeURIComponent(group) : "")).then(function (j) {
+      data = j;
+      if (group !== "" && (j.group == null || !groupName())) setGroup("");   // that group was deleted
+      render();
+    });
+  }
+
+  function render() {
+    var c = data.counts, t = data.totals;
+    var rangeName = document.querySelector('#range button[aria-pressed="true"]').textContent;
+    var gname = groupName();
+    $("sub").textContent = (gname ? "Team: " + gname + " · " : "") + rangeName + " · updated " + new Date(data.generated_at).toLocaleTimeString();
+    $("mt-title").textContent = gname ? (group === "0" ? "Ungrouped machines" : "Machines in " + gname) : "Machines with access";
+    $("models-hint").textContent = "Which Claude models the tokens went to, " + (gname ? "for " + (group === "0" ? "ungrouped machines" : gname) + "." : "across all machines.");
+    renderTeams();
+    var warn = [];
+    if (data.unknown_models.length) warn.push("Unknown model(s) weighted with a default price: " + esc(data.unknown_models.join(", ")) + ".");
+    var shared = data.machines.filter(function (m) { return m.shared_code && m.status !== "revoked"; });
+    if (shared.length) warn.push("<b>Install code used on more than one computer:</b> " + shared.map(function (m) { return esc(m.name); }).join(", ") + '. Open the machine to see which computers, then use "New code" or "Revoke".');
+    // Claude account checks (only machines whose agent is still active)
+    var active = data.machines.filter(function (m) { return m.status === "online" || m.status === "offline"; });
+    var byAcc = {};
+    active.forEach(function (m) {
+      if (m.account && m.account.auth === "claude_account") (byAcc[m.account.account] = byAcc[m.account.account] || { label: accLabel(m.account), ms: [] }).ms.push(m.name);
+    });
+    var accKeys = Object.keys(byAcc);
+    if (accKeys.length > 1) warn.push("<b>Machines are signed in to " + accKeys.length + " different Claude accounts:</b> " + accKeys.map(function (k) {
+      return esc(byAcc[k].label) + " (" + esc(byAcc[k].ms.join(", ")) + ")"; }).join("; ") + ".");
+    var noAcc = active.filter(function (m) { return m.account && m.account.auth !== "claude_account"; });
+    if (noAcc.length) warn.push("<b>Not using a Claude account:</b> " + noAcc.map(function (m) { return esc(m.name) + " (" + accAuthText(m.account) + ")"; }).join(", ") + ".");
+    var switched = active.filter(function (m) { return m.accounts_seen > 1; });
+    if (switched.length) warn.push("<b>Signed in with more than one Claude account over time:</b> " + switched.map(function (m) { return esc(m.name); }).join(", ") + ". Open the machine to see each account's usage.");
+    $("warn").innerHTML = warn.map(function (w) { return '<div class="warnbox">' + w + '</div>'; }).join("");
+
+    var old = active.filter(function (m) { return !m.account; });
+    $("upd-box").hidden = !old.length || !data.update;
+    if (old.length && data.update) {
+      $("upd-names").textContent = old.map(function (m) { return m.name; }).join(", ");
+      $("upd-win").textContent = data.update.windows;
+      $("upd-unix").textContent = data.update.unix;
+    }
+
+    $("kpis").innerHTML = [
+      ["Machines given access", c.issued, [c.revoked ? c.revoked + " revoked" : "", c.uninstalled ? c.uninstalled + " uninstalled" : ""].filter(Boolean).join(" · ") || "active install codes"],
+      ["Online now", c.online, "synced in the last " + (data.online_minutes || 15) + " min", "good"],
+      ["Waiting for install", c.waiting, "code issued, agent not run yet", c.waiting ? "warn" : "idle"],
+      ["Used Claude in range", c.used_in_range, "of " + data.machines.length + " machines"],
+      ["Total tokens", fmtTok(t.tokens), gname
+        ? fmtPct(t.account_share || 0) + " of the whole account's usage"
+        : fmtTok(t.input + t.output) + " input+output · " + fmtTok(t.cache_read) + " cache read"]
+    ].map(function (k) { return '<div class="kpi ' + (k[3] || "") + '"><div class="label">' + k[0] + '</div><div class="value">' + k[1] + '</div><div class="note">' + k[2] + '</div></div>'; }).join("");
+
+    renderMachines(); renderDaily(); renderModels();
+  }
+
+  function renderMachines() {
+    var ms = data.machines.slice().sort(function (a, b) { return b.tokens - a.tokens || a.id - b.id; });
+    var max = Math.max.apply(null, ms.map(function (m) { return m.share; }).concat([0.0001]));
+    $("t-machines").innerHTML = '<thead><tr><th>Machine</th><th>Status</th><th>Computer</th><th>Claude account</th><th>Share of usage</th>' +
+      '<th class="n">Tokens</th><th class="n">Messages</th><th class="n">Sessions</th><th>Last used</th></tr></thead><tbody>' +
+      (ms.length ? ms.map(function (m) {
+        return '<tr class="click" data-id="' + m.id + '">' +
+          '<td><div class="mcell"><span class="avatar" style="--c:' + colorOf(m.id) + '">' + esc(initials(m.name)) + '</span><div><div class="mname">' + esc(m.name) + '</div><div class="msub">' + esc(m.assignee || "—") + (m.group && group === "" ? ' · <span class="gtag">' + esc(m.group) + '</span>' : '') + '</div></div></div></td>' +
+          '<td>' + badge(m.status) + (m.last_sync && m.status !== "waiting" ? '<div class="msub">synced ' + ago(m.last_sync) + '</div>' : '') + (m.shared_code ? '<div class="flag">⚠ code reused</div>' : '') + '</td>' +
+          '<td>' + (m.hostname ? '<span class="mono">' + esc(m.hostname) + '</span><div class="msub">' + esc(m.os_user) + '</div>' : '<span class="msub">not installed</span>') + '</td>' +
+          '<td>' + accountCell(m) + '</td>' +
+          '<td><div class="sharecell"><div class="track"><div class="bar" style="width:' + (m.share / max * 100).toFixed(1) + '%;background:' + colorOf(m.id) + '"></div></div><div class="v">' + fmtPct(m.share) + '</div></div></td>' +
+          '<td class="n" title="Input ' + fmtNum(m.input) + ' · Output ' + fmtNum(m.output) + ' · Cache write ' + fmtNum(m.cache_write) + ' · Cache read ' + fmtNum(m.cache_read) + '"><b>' + fmtTok(m.tokens) + '</b>' +
+            '<div class="msub">in ' + fmtTok(m.input) + ' · out ' + fmtTok(m.output) + '</div></td>' +
+          '<td class="n">' + fmtNum(m.messages) + '</td><td class="n">' + fmtNum(m.sessions) + '</td>' +
+          '<td title="' + esc(m.last_activity || "") + '">' + ago(m.last_activity) + '</td></tr>';
+      }).join("") : '<tr><td colspan="9" class="empty">No machines yet. Click <b>+ Add machine</b> to create the first install code.</td></tr>') + '</tbody>';
+    Array.prototype.forEach.call($("t-machines").querySelectorAll("tr.click"), function (tr) {
+      tr.addEventListener("click", function () { openDetail(+tr.getAttribute("data-id")); });
+    });
+  }
+
+  // "Muthu" -> "MU", "Muthu1" -> "M1", "Ravi Kumar" -> "RK"
+  function initials(name) {
+    var w = String(name || "?").trim().split(/\s+/);
+    if (w.length > 1) return (w[0][0] + w[1][0]).toUpperCase();
+    var d = w[0].match(/\d+$/);
+    return (w[0][0] + (d ? d[0].slice(-1) : (w[0][1] || ""))).toUpperCase();
+  }
+
+  // ---------- teams (user groups)
+  function realGroups() { return (data && data.groups || []).filter(function (g) { return g.id; }); }
+  function fillGroupSelect(sel, selected, noneLabel) {
+    sel.innerHTML = '<option value="">' + esc(noneLabel) + '</option>' + realGroups().map(function (g) {
+      return '<option value="' + g.id + '"' + (g.id === selected ? " selected" : "") + '>' + esc(g.name) + '</option>';
+    }).join("");
+  }
+  function renderTeams() {
+    var gs = data.groups || [];
+    var all = { id: "", name: "All teams", description: "Every machine", machines: 0, online: 0, tokens: 0, share: 0 };
+    gs.forEach(function (g) { all.machines += g.machines; all.online += g.online; all.tokens += g.tokens; all.share += g.share; });
+    var tiles = [all].concat(gs);
+    $("teams").innerHTML = tiles.map(function (g) {
+      var key = String(g.id);
+      var ico = g.id === "" ? "★" : g.id === 0 ? "–" : initials(g.name);
+      return '<button type="button" class="team" data-g="' + esc(key) + '" aria-pressed="' + (key === group) + '">' +
+        '<div class="tn"><span class="ico">' + esc(ico) + '</span>' + esc(g.name) + '</div>' +
+        '<div class="td" title="' + esc(g.description || "") + '">' + esc(g.description || "—") + '</div>' +
+        '<div class="tm"><span class="tt">' + fmtTok(g.tokens) + '</span><span class="ts">' + g.machines + ' machine' + (g.machines === 1 ? '' : 's') +
+        (g.online ? ' · <span class="on">' + g.online + ' online</span>' : '') + '</span></div>' +
+        '<div class="tb" title="' + fmtPct(g.share) + ' of the account\'s usage"><i style="width:' + Math.min(100, g.share).toFixed(1) + '%"></i></div>' +
+        '</button>';
+    }).join("") + (realGroups().length ? "" : '<div class="hint" style="align-self:center;margin:0">No groups yet. Use <b>Manage groups</b> to create teams, then assign machines to them.</div>');
+    Array.prototype.forEach.call($("teams").querySelectorAll(".team"), function (b) {
+      b.addEventListener("click", function () { setGroup(b.getAttribute("data-g")); load(); });
+    });
+  }
+  function renderGroupList() {
+    var gs = realGroups();
+    $("g-list").innerHTML = gs.length ? '<div class="grow-list">' + gs.map(function (g) {
+      return '<div class="grow" data-id="' + g.id + '">' +
+        '<input class="gn" value="' + esc(g.name) + '" maxlength="60" aria-label="Group name">' +
+        '<input class="gd" value="' + esc(g.description || "") + '" maxlength="200" placeholder="Description" aria-label="Description">' +
+        '<span class="cnt">' + g.machines + ' machine' + (g.machines === 1 ? '' : 's') + '</span>' +
+        '<button type="button" class="btn sm" data-act="save">Save</button>' +
+        '<button type="button" class="btn sm danger" data-act="del">Delete</button></div>';
+    }).join("") + '</div>' : '<div class="empty">No groups yet.</div>';
+  }
+
+  // ---------- Claude account helpers
+  function accLabel(a) { return a.email || a.name || "Claude account"; }
+  function accAuthText(a) {
+    if (!a) return "unknown";
+    return a.auth === "api_key" ? "API key" : a.auth === "none" ? "not signed in" : a.auth === "unknown" ? "before account tracking" : "Claude account";
+  }
+  function accDetail(a) {
+    return [a.plan, a.org_name, a.org_role].filter(Boolean).join(" · ");
+  }
+  function accountCell(m) {
+    var a = m.account;
+    if (!a) return '<span class="msub">' + (m.enrolled_at ? "agent update needed" : "—") + '</span>';
+    if (a.auth !== "claude_account") return '<span class="flag">' + accAuthText(a) + '</span>';
+    var org = [a.org_name, a.org_role].filter(Boolean).join(" · ");
+    return '<div class="acct" title="' + esc([accLabel(a), a.plan, org].filter(Boolean).join("\n")) + '"><div class="ell">' + esc(accLabel(a)) + '</div>' +
+      '<div class="msub ell">' + (a.plan ? '<span class="chip">' + esc(a.plan) + '</span>' : '') + esc(org) + '</div>' +
+      (m.accounts_seen > 1 ? '<div class="flag">⚠ ' + m.accounts_seen + ' accounts used</div>' : '') + '</div>';
+  }
+
+  function renderDaily() {
+    var byDay = {}; data.daily.forEach(function (d) { byDay[d.day] = d.by; });
+    var days = dayRange(data.daily.map(function (d) { return d.day; }));
+    var used = data.machines.filter(function (m) { return m.messages > 0; });
+    var named = used.filter(function (m) { return colorIndex(m) < SLOTS; });
+    var hasOther = used.length > named.length;
+    $("lg-daily").innerHTML = named.map(function (m) { return '<span><span class="swatch" style="background:' + colorOf(m.id) + '"></span>' + esc(m.name) + '</span>'; }).join("") +
+      (hasOther ? '<span><span class="swatch" style="background:var(--other)"></span>Other</span>' : "");
+    var stacks = days.map(function (day) {
+      var by = byDay[day] || {}, parts = [], other = 0, total = 0;
+      named.forEach(function (m) { var v = by[String(m.id)] || 0; parts.push({ key: m.name, value: v, color: colorOf(m.id) }); total += v; });
+      Object.keys(by).forEach(function (id) { if (!named.some(function (m) { return String(m.id) === id; })) other += by[id]; });
+      if (other) { parts.push({ key: "Other", value: other, color: "var(--other)" }); total += other; }
+      return { day: day, parts: parts, total: total };
+    });
+    barChart($("c-daily"), stacks, function (s) {
+      var rows = s.parts.filter(function (p) { return p.value > 0; }).sort(function (a, b) { return b.value - a.value; }).map(function (p) {
+        return '<div class="r"><span><span class="swatch" style="background:' + p.color + '"></span>' + esc(p.key) + '</span><span>' + fmtTok(p.value) + '</span></div>';
+      }).join("");
+      return '<div class="t">' + dayTitle(s.day) + ' — ' + fmtTok(s.total) + ' tokens</div>' + (rows || '<div class="r">No usage</div>');
+    }, "Tokens per day stacked by machine");
+  }
+
+  function renderModels() {
+    $("t-models").innerHTML = '<thead><tr><th>Model</th><th class="n">Tokens</th><th class="n">Messages</th><th class="n">Share (weighted)</th></tr></thead><tbody>' +
+      (data.models.length ? data.models.map(function (m) {
+        return '<tr><td>' + esc(m.model) + '</td><td class="n">' + fmtTok(m.tokens) + '</td><td class="n">' + fmtNum(m.messages) + '</td><td class="n">' + fmtPct(m.share) + '</td></tr>';
+      }).join("") : '<tr><td colspan="4" class="empty">No usage in this range.</td></tr>') + '</tbody>';
+  }
+
+  // ---------- machine detail
+  function openDetail(id) {
+    current = id;
+    var m = machine(id);
+    $("dt-title").innerHTML = '<span class="swatch" style="background:' + colorOf(id) + '"></span>' + esc(m.name) + ' ' + badge(m.status);
+    $("dt-sub").textContent = (m.assignee ? "Given to " + m.assignee : "No person assigned") + (m.notes ? " · " + m.notes : "");
+    fillGroupSelect($("dt-group"), m.group_id, "No group");
+    $("dt-group-ok").hidden = true;
+    $("dt-revoke").hidden = m.status === "revoked";
+    $("dt-facts").innerHTML = [
+      ["Code issued", fmtTime(m.code_issued_at)], ["First connected", fmtTime(m.enrolled_at)],
+      ["Last agent sync", m.last_sync ? fmtTime(m.last_sync) + " (" + ago(m.last_sync) + ")" : "—"],
+      ["Computer", m.hostname ? m.hostname + " / " + m.os_user : "not installed yet"],
+      ["Agent version", m.agent_version || "—"], ["Revoked", m.revoked_at ? fmtTime(m.revoked_at) : "No"],
+      ["Uninstalled", m.uninstalled_at ? fmtTime(m.uninstalled_at) : "No"],
+      ["Claude account", m.account ? (m.account.auth === "claude_account" ? accLabel(m.account) : accAuthText(m.account)) : (m.enrolled_at ? "agent update needed" : "—")],
+      ["Plan / organization", m.account && accDetail(m.account) ? accDetail(m.account) : "—"]
+    ].map(function (f) { return '<div><span>' + f[0] + '</span>' + esc(f[1]) + '</div>'; }).join("");
+    var un = data.uninstall || {};
+    $("un-win").textContent = un.windows || "";
+    $("un-unix").textContent = un.unix || "";
+    $("dt-uninst").hidden = !m.enrolled_at || m.status === "uninstalled" || !un.windows;
+    $("dt-uninst").open = false;
+    $("dt-hosts").innerHTML = m.shared_code
+      ? '<div class="warnbox"><b>This install code was used on ' + m.hosts.length + ' computer logins:</b> ' + m.hosts.map(function (h) { return esc(h.hostname + " / " + h.os_user) + " (last " + ago(h.last_seen) + ")"; }).join(", ") + '</div>' : "";
+    $("dt-kpis").innerHTML = [
+      ["Total tokens", fmtTok(m.tokens), "in the selected range"], ["Input + output", fmtTok(m.input + m.output), fmtTok(m.output) + " output"],
+      ["Cache read / write", fmtTok(m.cache_read), fmtTok(m.cache_write) + " written"], ["Share of account", fmtPct(m.share), "weighted by model price"]
+    ].map(function (k) { return '<div class="kpi"><div class="label">' + k[0] + '</div><div class="value">' + k[1] + '</div><div class="note">' + k[2] + '</div></div>'; }).join("");
+    ["dt-chart", "dt-accounts", "dt-models", "dt-projects", "dt-sessions"].forEach(function (x) { $(x).innerHTML = '<tr><td class="empty">Loading…</td></tr>'; });
+    $("d-detail").showModal();
+    api("GET", "/api/machines/" + id + "?hours=" + hours).then(function (d) {
+      var byDay = {}; d.daily.forEach(function (x) { byDay[x.day] = x; });
+      var stacks = dayRange(d.daily.map(function (x) { return x.day; })).map(function (day) {
+        var x = byDay[day] || { input: 0, output: 0, cache_write: 0, cache_read: 0 };
+        var total = x.input + x.output + x.cache_write + x.cache_read;
+        return { day: day, x: x, total: total, parts: [{ key: "tokens", value: total, color: colorOf(id) }] };
+      });
+      barChart($("dt-chart"), stacks, function (s) {
+        return '<div class="t">' + dayTitle(s.day) + ' — ' + fmtTok(s.total) + '</div>' +
+          [["Input", s.x.input], ["Output", s.x.output], ["Cache write", s.x.cache_write], ["Cache read", s.x.cache_read]].map(function (r) {
+            return '<div class="r"><span>' + r[0] + '</span><span>' + fmtTok(r[1]) + '</span></div>';
+          }).join("");
+      }, "Tokens per day for " + m.name);
+      $("dt-accounts").innerHTML = '<thead><tr><th>Account</th><th>Plan</th><th>Organization</th><th>Role</th><th>First seen</th><th>Last seen</th><th class="n">Msgs</th><th class="n">Tokens</th></tr></thead><tbody>' +
+        ((d.accounts || []).map(function (a, i) {
+          var who = a.auth === "claude_account" ? esc(accLabel(a)) + (a.name && a.email ? '<div class="msub">' + esc(a.name) + '</div>' : '') : '<span class="msub">' + accAuthText(a) + '</span>';
+          var now = a.current ? ' <span class="badge b-online">current</span>' : '';
+          return '<tr><td>' + who + now + '</td><td>' + esc(a.plan || "—") + '</td><td>' + esc(a.org_name || "—") + '</td><td>' + esc(a.org_role || "—") + '</td>' +
+            '<td>' + (a.first_seen ? fmtTime(a.first_seen) : "—") + '</td><td>' + (a.last_seen ? fmtTime(a.last_seen) + ' (' + ago(a.last_seen) + ')' : "—") + '</td>' +
+            '<td class="n">' + fmtNum(a.messages || 0) + '</td><td class="n">' + fmtTok(a.tokens || 0) + '</td></tr>';
+        }).join("") || '<tr><td colspan="8" class="empty">No account reported yet. The agent on this machine needs updating (see the notice on the main page).</td></tr>') + '</tbody>';
+      $("dt-models").innerHTML = '<thead><tr><th>Model</th><th class="n">Tokens</th><th class="n">Output</th><th class="n">Msgs</th></tr></thead><tbody>' +
+        (d.models.map(function (r) { return '<tr><td>' + esc(r.model) + '</td><td class="n">' + fmtTok(r.tokens) + '</td><td class="n">' + fmtTok(r.output) + '</td><td class="n">' + fmtNum(r.messages) + '</td></tr>'; }).join("") || '<tr><td colspan="4" class="empty">No usage</td></tr>') + '</tbody>';
+      $("dt-projects").innerHTML = '<thead><tr><th>Project folder</th><th class="n">Tokens</th><th class="n">Msgs</th></tr></thead><tbody>' +
+        (d.projects.map(function (r) { return '<tr><td>' + esc(r.project) + '</td><td class="n">' + fmtTok(r.tokens) + '</td><td class="n">' + fmtNum(r.messages) + '</td></tr>'; }).join("") || '<tr><td colspan="3" class="empty">No usage</td></tr>') + '</tbody>';
+      $("dt-sessions").innerHTML = '<thead><tr><th>Session</th><th>Project</th><th>Started</th><th>Last message</th><th class="n">Msgs</th><th class="n">Tokens</th><th class="n">Output</th></tr></thead><tbody>' +
+        (d.sessions.map(function (r) { return '<tr><td title="' + esc(r.session) + '">' + esc((r.session || "").slice(0, 8)) + '</td><td>' + esc(r.project) + '</td><td>' + fmtTime(r.start) + '</td><td>' + fmtTime(r.end) + '</td><td class="n">' + fmtNum(r.messages) + '</td><td class="n">' + fmtTok(r.tokens) + '</td><td class="n">' + fmtTok(r.output) + '</td></tr>'; }).join("") || '<tr><td colspan="7" class="empty">No sessions in this range</td></tr>') + '</tbody>';
+    }).catch(function (e) { $("dt-chart").innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+  }
+
+  function showCode(title, info) {
+    $("code-title").textContent = title;
+    $("code-win").textContent = info.windows;
+    $("code-unix").textContent = info.unix;
+    $("code-server").textContent = info.server;
+    $("d-code").showModal();
+  }
+
+  $("dt-regen").addEventListener("click", function () {
+    var m = machine(current);
+    if (!confirm('Create a new install code for "' + m.name + '"? The old code stops working immediately.')) return;
+    api("POST", "/api/machines/" + current + "/regenerate").then(function (j) {
+      $("d-detail").close(); showCode("New code for " + m.name, j.install); load();
+    }).catch(function (e) { alert(e.message); });
+  });
+  $("dt-revoke").addEventListener("click", function () {
+    var m = machine(current);
+    if (!confirm('Revoke "' + m.name + '"? Its agent will be rejected from now on. Usage history is kept.')) return;
+    api("POST", "/api/machines/" + current + "/revoke").then(function () { $("d-detail").close(); load(); }).catch(function (e) { alert(e.message); });
+  });
+  $("dt-delete").addEventListener("click", function () {
+    var m = machine(current);
+    if (!confirm('Delete "' + m.name + '" and ALL its usage history? This cannot be undone.')) return;
+    api("DELETE", "/api/machines/" + current).then(function () { $("d-detail").close(); load(); }).catch(function (e) { alert(e.message); });
+  });
+
+  // ---------- forms
+  $("f-setup").addEventListener("submit", function (ev) {
+    ev.preventDefault(); $("s-err").textContent = "";
+    api("POST", "/api/setup", { setup_key: $("s-key").value, username: $("s-user").value, password: $("s-pw").value })
+      .then(start).catch(function (e) { $("s-err").textContent = e.message; });
+  });
+  $("f-login").addEventListener("submit", function (ev) {
+    ev.preventDefault(); $("l-err").textContent = "";
+    api("POST", "/api/login", { username: $("l-user").value, password: $("l-pw").value })
+      .then(function () { $("l-pw").value = ""; start(); }).catch(function (e) { $("l-err").textContent = e.message; });
+  });
+  // groups dialog
+  $("b-groups").addEventListener("click", function () {
+    $("f-gadd").reset(); $("g-err").textContent = ""; renderGroupList(); $("d-groups").showModal(); $("g-name").focus();
+  });
+  function refreshGroups() { return load().then(renderGroupList); }
+  $("f-gadd").addEventListener("submit", function (ev) {
+    ev.preventDefault(); $("g-err").textContent = "";
+    api("POST", "/api/groups", { name: $("g-name").value, description: $("g-desc").value })
+      .then(function () { $("f-gadd").reset(); return refreshGroups(); })
+      .catch(function (e) { $("g-err").textContent = e.message; });
+  });
+  $("g-list").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-act]"); if (!b) return;
+    var row = b.closest(".grow"), id = row.getAttribute("data-id");
+    $("g-err").textContent = "";
+    if (b.getAttribute("data-act") === "save") {
+      api("POST", "/api/groups/" + id + "/update", { name: row.querySelector(".gn").value, description: row.querySelector(".gd").value })
+        .then(refreshGroups).catch(function (e) { $("g-err").textContent = e.message; });
+    } else {
+      var g = realGroups().find(function (x) { return String(x.id) === id; });
+      if (!confirm('Delete the group "' + (g ? g.name : "") + '"? Its ' + (g ? g.machines : 0) + ' machine(s) stay, but become ungrouped.')) return;
+      api("DELETE", "/api/groups/" + id).then(refreshGroups).catch(function (e) { $("g-err").textContent = e.message; });
+    }
+  });
+  // move a machine to another group from its detail view
+  $("dt-group").addEventListener("change", function () {
+    var id = current, sel = this;
+    api("POST", "/api/machines/" + id + "/update", { group_id: sel.value || null })
+      .then(function () { $("dt-group-ok").hidden = false; setTimeout(function () { $("dt-group-ok").hidden = true; }, 1500); return load(); })
+      .catch(function (e) { alert(e.message); });
+  });
+
+  $("b-add").addEventListener("click", function () {
+    $("f-add").reset(); $("a-err").textContent = "";
+    fillGroupSelect($("a-group"), group !== "" && group !== "0" ? +group : null, "No group");   // default: the team being viewed
+    $("d-add").showModal(); $("a-name").focus();
+  });
+  $("f-add").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var name = $("a-name").value.trim();
+    api("POST", "/api/machines", { name: name, assignee: $("a-who").value, notes: $("a-notes").value, group_id: $("a-group").value || null })
+      .then(function (j) { $("d-add").close(); showCode("Install code for " + name, j.install); load(); })
+      .catch(function (e) { $("a-err").textContent = e.message; });
+  });
+  $("b-pw").addEventListener("click", function () { $("f-pw").reset(); $("p-err").textContent = ""; $("d-pw").showModal(); });
+  $("f-pw").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    api("POST", "/api/password", { old: $("p-old").value, "new": $("p-new").value })
+      .then(function () { $("d-pw").close(); alert("Password changed."); }).catch(function (e) { $("p-err").textContent = e.message; });
+  });
+  $("b-logout").addEventListener("click", function () { api("POST", "/api/logout").then(function () { show("login"); }); });
+  $("b-theme").addEventListener("click", function () {
+    var cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("cut-theme", next); } catch (e) {}
+  });
+  document.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", function () { b.closest("dialog").close(); }); });
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var text = $(b.getAttribute("data-copy")).textContent;
+      var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done);
+      else { var r = document.createRange(); r.selectNodeContents($(b.getAttribute("data-copy"))); var s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); done(); }
+    });
+  });
+  document.querySelectorAll("#range button").forEach(function (b) {
+    b.setAttribute("aria-pressed", String(+b.getAttribute("data-h") === hours));
+    b.addEventListener("click", function () {
+      hours = +b.getAttribute("data-h");
+      try { localStorage.setItem("cut-hours", String(hours)); } catch (e) {}
+      document.querySelectorAll("#range button").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      load();
+    });
+  });
+  var rt; addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (data && !$("v-main").hidden) renderDaily(); }, 150); });
+
+  // ---------- boot
+  var timer = null;
+  function start() {
+    show("main");
+    load().catch(function () {});
+    clearInterval(timer);
+    timer = setInterval(function () { if (!$("v-main").hidden && !document.querySelector("dialog[open]")) load().catch(function () {}); }, 60000);
+  }
+  fetch("/api/me", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (res) { if (res.j.setup) show("setup"); else if (res.ok) start(); else show("login"); })
+    .catch(function () { show("login"); });
+})();
+</script>
+</body>
+</html>
